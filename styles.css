@@ -230,12 +230,12 @@ h1 span::before { content: ""; }
 .lanes-head { display: grid; grid-template-columns: 1fr auto; gap: 16px 40px; align-items: end; margin-bottom: clamp(28px, 4vw, 52px); }
 .lanes-head p { font-family: var(--mono); font-size: .8125rem; color: var(--muted); max-width: 30ch; }
 .sheet { border-top: 1.5px solid var(--ink); margin-bottom: 40px; }
-.sheet li { display: grid; grid-template-columns: minmax(150px, 15%) minmax(130px, 14%) 1fr 150px; gap: 16px; align-items: center; min-height: 68px; border-bottom: 1px dashed var(--line); }
+.sheet li { display: grid; grid-template-columns: minmax(150px, 14%) minmax(210px, 18%) 1fr 150px; gap: 16px; align-items: center; min-height: 68px; border-bottom: 1px dashed var(--line); }
 .city { font: 800 clamp(1.5rem, 2.4vw, 2.1rem)/1 var(--display); text-transform: uppercase; }
 .via, .dist { font: 400 .8125rem/1.3 var(--mono); color: var(--muted); }
 .dist { text-align: right; color: var(--ink); }
 .run { position: relative; height: 22px; }
-.run i { position: absolute; left: 0; top: 50%; height: 4px; margin-top: -2px; width: max(14px, calc(var(--d) / 455 * 100%)); background: var(--ox); border-radius: 2px; transform-origin: 0 50%; }
+.run i { position: absolute; left: 0; top: 50%; height: 4px; margin-top: -2px; width: max(14px, calc(var(--d) / 680 * 100%)); background: var(--ox); border-radius: 2px; transform-origin: 0 50%; }
 /* the truck at the end of the line: an amber cab mark */
 .run i::after { content: ""; position: absolute; right: -2px; top: 50%; width: 14px; height: 14px; margin-top: -7px; background: var(--amber); border: 2px solid var(--ink); border-radius: 3px; }
 .js .run i { transform: scaleX(0); transition: transform 1100ms var(--ease-out); transition-delay: calc(var(--i, 0) * 60ms); }
