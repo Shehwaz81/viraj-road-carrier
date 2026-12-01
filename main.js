@@ -18,7 +18,7 @@ $('#year').textContent = new Date().getFullYear();
   night.append(copy);
   const bulb = document.createElement('i'); bulb.className = 'lamp'; hero.append(bulb);
 
-  const HEADLIGHT = [0.728, 0.676]; // where the lamp sits in the photograph (fraction of the image)
+  const HEADLIGHT = [0.74, 0.672]; // where the lamp sits in the photograph (fraction of the image)
   const s = { x: 0, y: 0, vx: 0, vy: 0, a: 250, va: 0, tx: 0, ty: 0, ta: 250 };
   let pointer = false, visible = true, last = 0, raf = 0, w = 0, h = 0;
 
@@ -62,17 +62,37 @@ $('#year').textContent = new Date().getFullYear();
   dayImg.complete && dayImg.naturalWidth ? init() : dayImg.addEventListener('load', init, { once: true });
   addEventListener('resize', () => { if (!pointer) place(); });
 
-  hero.addEventListener('pointermove', (e) => {
+  const aim = (e) => {
     const r = hero.getBoundingClientRect();
     pointer = true; s.tx = e.clientX - r.left; s.ty = e.clientY - r.top;
+    hero.classList.add('used'); // the hint has done its job
     if (reduced) { s.x = s.tx; s.y = s.ty; paint(); }
-  });
+  };
+  hero.addEventListener('pointermove', aim);
+  hero.addEventListener('pointerdown', aim); // a finger lights it on touch-down, not on the first drag
   const leave = () => { pointer = false; if (reduced) place(); };
   hero.addEventListener('pointerleave', leave);
   hero.addEventListener('pointercancel', leave);
   hero.addEventListener('pointerup', (e) => { if (e.pointerType !== 'mouse') leave(); });
 
   new IntersectionObserver(([e]) => { visible = e.isIntersecting; start(); }).observe(hero);
+}
+
+/* ---------- Top bar: phone menu, and which section you are in ---------- */
+{
+  const btn = $('.bar-menu'), nav = $('#nav');
+  const set = (open) => { nav.classList.toggle('open', open); btn.setAttribute('aria-expanded', open); };
+  btn.addEventListener('click', () => set(!nav.classList.contains('open')));
+  nav.addEventListener('click', (e) => { if (e.target.closest('a')) set(false); });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && nav.classList.contains('open')) { set(false); btn.focus(); } });
+  addEventListener('pointerdown', (e) => { if (!e.target.closest('.bar')) set(false); });
+
+  // a thin band across the middle of the screen decides which section is current
+  const links = $$('a', nav);
+  const io = new IntersectionObserver((entries) => {
+    for (const e of entries) if (e.isIntersecting) links.forEach((a) => a.hash === '#' + e.target.id ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'));
+  }, { rootMargin: '-45% 0px -50% 0px' });
+  $$('main > section').forEach((sec) => io.observe(sec));
 }
 
 /* ---------- One-time reveals: photos wipe in, route lines draw ---------- */
@@ -124,9 +144,16 @@ $('#year').textContent = new Date().getFullYear();
 {
   const form = $('#quote-form'), status = $('#form-status');
   // a service card carries its choice into the form
-  $$('[data-service]').forEach((a) => a.addEventListener('click', () => { form.service.value = a.dataset.service; }));
+  $$('[data-service]').forEach((a) => a.addEventListener('click', () => {
+    form.service.value = a.dataset.service;
+    form.service.classList.remove('flash'); void form.service.offsetWidth; form.service.classList.add('flash');
+  }));
 
-  const say = (msg, err) => { status.textContent = msg; status.classList.toggle('err', !!err); };
+  const NAMES = { pickup: 'pickup city', delivery: 'delivery city', name: 'your name' };
+  const say = (msg, err) => {
+    status.textContent = msg; status.classList.toggle('err', !!err);
+    status.classList.remove('say'); void status.offsetWidth; status.classList.add('say'); // replay on every new message
+  };
   form.addEventListener('input', (e) => e.target.removeAttribute('aria-invalid'));
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -140,7 +167,9 @@ $('#year').textContent = new Date().getFullYear();
     if (missing.length) {
       missing.forEach((n) => f[n].setAttribute('aria-invalid', 'true'));
       f[missing[0]].focus();
-      return say(noContact && missing.length === 2 ? 'Add an email or a phone number so we can reply.' : 'Fill in the marked fields and send again.', true);
+      const need = missing.filter((n) => NAMES[n]).map((n) => NAMES[n]);
+      if (noContact) need.push('an email or a phone number');
+      return say(`Still needed: ${need.join(', ')}.`, true);
     }
     const data = Object.fromEntries(new FormData(form)); delete data.website;
     const btn = $('button', form);

@@ -129,8 +129,28 @@ input, textarea { caret-color: var(--ox); }
 .bar-call { display: inline-flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: .875rem; white-space: nowrap; }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: #2E9E5B; box-shadow: 0 0 0 3px rgba(46, 158, 91, .22); }
 .bar-quote { min-height: 44px; }
-@media (max-width: 1000px) { .nav { display: none; } }
-@media (max-width: 560px) { .bar-quote { display: none; } .bar-call { padding-right: 10px; } }
+.nav a[aria-current] { background-size: 100% 1.5px; }
+.call-short, .bar-menu { display: none; }
+.bar-menu { width: 44px; height: 44px; padding: 0; place-content: center; gap: 6px; background: none; border: 1.5px solid var(--ink); border-radius: 6px; cursor: pointer; color: inherit; }
+.bar-menu i { display: block; width: 18px; height: 2px; background: currentColor; border-radius: 1px; transition: transform 240ms var(--ease-out); }
+.bar-menu[aria-expanded="true"] i:first-child { transform: translateY(4px) rotate(45deg); }
+.bar-menu[aria-expanded="true"] i:last-child { transform: translateY(-4px) rotate(-45deg); }
+.bar-menu:active { transform: scale(.94); }
+@media (max-width: 1000px) {
+  .nav { display: none; }
+  .js .bar-menu { display: grid; }
+  /* the menu grows out of its button: same corner in, same corner out */
+  .js .nav {
+    position: absolute; top: calc(100% + 8px); right: 0; display: grid; min-width: 232px; padding: 8px;
+    background: var(--paper); border: 1px solid rgba(26, 21, 18, .16); border-radius: 10px; box-shadow: 0 22px 44px -14px rgba(26, 21, 18, .4);
+    transform-origin: calc(100% - 22px) 0; opacity: 0; visibility: hidden; transform: scale(.94) translateY(-8px);
+    transition: opacity 140ms ease, transform 160ms var(--ease-out), visibility 0s 160ms;
+  }
+  .js .nav.open { opacity: 1; visibility: visible; transform: none; transition: opacity 180ms ease, transform 280ms var(--ease-out); }
+  .nav a { padding: 14px 12px; font-size: 1.0625rem; background: none; border-radius: 6px; }
+  .nav a:active, .nav a[aria-current] { background: var(--paper-2); }
+}
+@media (max-width: 560px) { .bar-quote, .call-num { display: none; } .call-short { display: inline; } .bar-call { padding-inline: 4px 6px; } }
 
 /* HERO */
 .hero { position: relative; display: grid; min-height: 100svh; overflow: hidden; background: var(--paper); touch-action: pan-y; }
@@ -170,6 +190,8 @@ h1 span { display: block; white-space: nowrap; }
 .lamp { position: absolute; left: 0; top: 0; z-index: 2; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: #FFE2A6; box-shadow: 0 0 0 3px rgba(242, 163, 27, .35), 0 0 34px 14px rgba(242, 163, 27, .55); pointer-events: none; opacity: 0; transition: opacity 300ms ease; will-change: transform; }
 .lit .lamp.on { opacity: 1; }
 .hint { position: absolute; right: var(--gut); bottom: 22px; z-index: 3; font: 500 .75rem/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--cream); mix-blend-mode: difference; }
+.hint { transition: opacity 700ms ease 1200ms; }
+.hero.used .hint { opacity: 0; }
 .hint-touch { display: none; }
 @media (hover: none) { .hint-fine { display: none; } .hint-touch { display: inline; } }
 
@@ -204,6 +226,7 @@ h1 span::before { content: ""; }
 .js .ph[data-reveal] img { clip-path: inset(0 0 100% 0); transform: scale(1.08); transition: clip-path 900ms var(--ease-in-out), transform 1400ms var(--ease-out); }
 .js .ph[data-reveal].in img { clip-path: inset(0); transform: none; }
 @media (hover: hover) and (pointer: fine) { a:hover .ph img { transform: scale(1.03); } }
+.js a:active .ph.in img { transform: scale(.985); transition-duration: 140ms; }
 
 /* SERVICES */
 .services h2 { margin-bottom: clamp(32px, 5vw, 64px); }
@@ -222,6 +245,13 @@ h1 span::before { content: ""; }
 .border { position: relative; display: grid; align-items: end; min-height: min(100svh, 900px); color: var(--cream); background: #0E1220; overflow: hidden; }
 .border picture, .border > picture img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .border::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(10, 12, 22, .72), rgba(10, 12, 22, 0) 62%), linear-gradient(180deg, rgba(10, 12, 22, 0) 40%, rgba(10, 12, 22, .8)); }
+/* the photo settles back as it scrolls into place */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .border > picture img { animation: settle linear both; animation-timeline: view(); animation-range: entry 0% cover 55%; }
+  }
+}
+@keyframes settle { from { transform: scale(1.14); } }
 .border .wrap { position: relative; z-index: 1; display: grid; gap: 18px; padding-block: clamp(48px, 8vw, 96px); }
 .border h2 { max-width: 15ch; }
 .border-note { font-family: var(--mono); font-size: .875rem; color: rgba(246, 240, 228, .8); }
@@ -234,14 +264,13 @@ h1 span::before { content: ""; }
 .city { font: 800 clamp(1.5rem, 2.4vw, 2.1rem)/1 var(--display); text-transform: uppercase; }
 .via, .dist { font: 400 .8125rem/1.3 var(--mono); color: var(--muted); }
 .dist { text-align: right; color: var(--ink); }
-.run { position: relative; height: 22px; }
+.run { position: relative; height: 22px; overflow: hidden; }
 .run i { position: absolute; left: 0; top: 50%; height: 4px; margin-top: -2px; width: max(14px, calc(var(--d) / 680 * 100%)); background: var(--ox); border-radius: 2px; transform-origin: 0 50%; }
 /* the truck at the end of the line: an amber cab mark */
-.run i::after { content: ""; position: absolute; right: -2px; top: 50%; width: 14px; height: 14px; margin-top: -7px; background: var(--amber); border: 2px solid var(--ink); border-radius: 3px; }
-.js .run i { transform: scaleX(0); transition: transform 1100ms var(--ease-out); transition-delay: calc(var(--i, 0) * 60ms); }
-.js .run i::after { transform: scaleX(0); }
+.run i::after { content: ""; position: absolute; right: 0; top: 50%; width: 14px; height: 14px; margin-top: -7px; background: var(--amber); border: 2px solid var(--ink); border-radius: 3px; }
+/* the cab mark drives the line out, instead of being stretched along with it */
+.js .run i { transform: translateX(-101%); transition: transform 1200ms var(--ease-out); transition-delay: calc(var(--i, 0) * 60ms); }
 .js .sheet.in .run i { transform: none; }
-.js .sheet.in .run i::after { transform: none; }
 .sheet li { transition: background-color 160ms ease; }
 @media (hover: hover) and (pointer: fine) { .sheet li:hover { background: var(--paper-2); } }
 @media (max-width: 760px) {
@@ -318,6 +347,12 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 0; 
 .form-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 20px; }
 .status { font-size: .9375rem; font-weight: 500; }
 .status.err { color: #B3261E; }
+.status.say { animation: say 320ms var(--ease-out); }
+@keyframes say { from { opacity: 0; transform: translateY(5px); filter: blur(3px); } }
+[aria-invalid="true"] { background: #FFF4F1; }
+/* a service card's choice lands here; the field says so */
+select.flash { animation: flash 1100ms ease; }
+@keyframes flash { 0%, 35% { border-color: var(--ink); box-shadow: 0 0 0 3px var(--amber); } }
 @media (max-width: 860px) { .quote-grid { grid-template-columns: 1fr; } .quote-side { position: static; } }
 @media (max-width: 520px) { fieldset { grid-template-columns: 1fr; } .form-foot .btn, .row .btn { width: 100%; } }
 
@@ -334,7 +369,10 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 0; 
   html { scroll-behavior: auto; }
   .js h1 span, .js .ticket { animation: none; }
   .js .ph[data-reveal] img { clip-path: none; transform: none; transition: none; }
-  .js .run i, .js .run i::after { transform: none; transition: none; }
-  .ph img, .arr, .btn { transition: none; }
+  .js .run i { transform: none; transition: none; }
+  .ph img, .arr, .btn, .bar-menu i { transition: none; }
+  .js .nav, .js .nav.open { transform: none; transition: opacity 150ms ease, visibility 0s; }
+  .status.say { animation: fade 200ms ease; }
 }
+@media (prefers-contrast: more) { .bar { background: var(--paper); border-color: var(--ink); backdrop-filter: none; -webkit-backdrop-filter: none; } }
 @media (prefers-reduced-transparency: reduce) { .bar { background: var(--paper); backdrop-filter: none; -webkit-backdrop-filter: none; } }
