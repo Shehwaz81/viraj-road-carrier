@@ -174,26 +174,38 @@ h1 span { display: block; white-space: nowrap; }
 .night { color: var(--cream); background: #0B0E17;
   --x: 70vw; --y: 60vh; --a: 250deg;
   -webkit-mask-image:
-    radial-gradient(circle 12vmin at var(--x) var(--y), #000 35%, transparent),
+    radial-gradient(circle var(--r, 12vmin) at var(--x) var(--y), #000 35%, transparent),
     conic-gradient(from calc(var(--a) - 34deg) at var(--x) var(--y), transparent 0deg, #000 16deg, #000 52deg, transparent 68deg),
-    radial-gradient(circle 95vmin at var(--x) var(--y), #000 25%, transparent);
+    radial-gradient(circle var(--len, 95vmin) at var(--x) var(--y), #000 25%, transparent);
   mask-image:
-    radial-gradient(circle 12vmin at var(--x) var(--y), #000 35%, transparent),
+    radial-gradient(circle var(--r, 12vmin) at var(--x) var(--y), #000 35%, transparent),
     conic-gradient(from calc(var(--a) - 34deg) at var(--x) var(--y), transparent 0deg, #000 16deg, #000 52deg, transparent 68deg),
-    radial-gradient(circle 95vmin at var(--x) var(--y), #000 25%, transparent);
+    radial-gradient(circle var(--len, 95vmin) at var(--x) var(--y), #000 25%, transparent);
   -webkit-mask-composite: source-over, source-in, source-over;
   mask-composite: add, intersect, add;
   pointer-events: none;
 }
 .night .btn-line { color: var(--ink); }
-/* the bulb itself: a small amber glow riding the same spring as the beam */
-.lamp { position: absolute; left: 0; top: 0; z-index: 2; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: #FFE2A6; box-shadow: 0 0 0 3px rgba(242, 163, 27, .35), 0 0 34px 14px rgba(242, 163, 27, .55); pointer-events: none; opacity: 0; transition: opacity 300ms ease; will-change: transform; }
-.lit .lamp.on { opacity: 1; }
-.hint { position: absolute; right: var(--gut); bottom: 22px; z-index: 3; font: 500 .75rem/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--cream); mix-blend-mode: difference; }
-.hint { transition: opacity 700ms ease 1200ms; }
+/* The lamp rides the same spring as the beam. With a mouse it replaces the cursor;
+   on a touch screen it is a button on the truck's headlight: tap for night, drag to aim. */
+.lamp { position: absolute; left: 0; top: 0; z-index: 2; width: 64px; height: 64px; margin: -32px 0 0 -32px; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; font: inherit; pointer-events: none; opacity: 0; transition: opacity 300ms ease; will-change: transform; -webkit-tap-highlight-color: transparent; }
+.lamp::before { content: ""; position: absolute; inset: 25px; border-radius: 50%; background: #FFE2A6; box-shadow: 0 0 0 3px rgba(242, 163, 27, .35), 0 0 34px 14px rgba(242, 163, 27, .55); transition: transform 180ms var(--ease-out); }
+.lamp span { display: none; }
+.lit .lamp.on, .lit .lamp:focus-visible { opacity: 1; }
+.hint { position: absolute; right: var(--gut); bottom: 22px; z-index: 3; font: 500 .75rem/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--cream); mix-blend-mode: difference; transition: opacity 700ms ease 1200ms; }
 .hero.used .hint { opacity: 0; }
-.hint-touch { display: none; }
-@media (hover: none) { .hint-fine { display: none; } .hint-touch { display: inline; } }
+@media (hover: hover) and (pointer: fine) { .js.lit .hero, .js.lit .hero a { cursor: none; } }
+@media (hover: none), (pointer: coarse) {
+  .hint { display: none; }
+  .lit .lamp { opacity: 1; pointer-events: auto; touch-action: none; cursor: grab; }
+  .lamp.held::before { transform: scale(1.7); }
+  /* a ring that invites the first touch, then stops for good */
+  .lamp::after { content: ""; position: absolute; inset: 8px; border-radius: 50%; border: 1.5px solid #FFE2A6; animation: ping 2.2s var(--ease-out) infinite; }
+  .hero.used .lamp::after { animation: none; opacity: 0; }
+  .lamp span { display: block; position: absolute; right: calc(100% - 10px); top: 50%; transform: translateY(-50%); white-space: nowrap; padding: 7px 9px; border-radius: 3px; background: var(--amber); color: var(--ink); font: 500 .6875rem/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; transition: opacity 400ms ease 600ms; }
+  .hero.used .lamp span { opacity: 0; }
+}
+@keyframes ping { from { transform: scale(.45); opacity: 1; } to { transform: scale(1.35); opacity: 0; } }
 
 /* Entrance: headline lines rise once, the lights come on after */
 @keyframes rise { from { transform: translateY(105%); } }
@@ -208,16 +220,18 @@ h1 span::before { content: ""; }
 .js.lit .night { opacity: 1; }
 
 @media (max-width: 900px) {
-  /* stacked: copy on paper, photo below; the beam still crosses both */
-  .layer picture, .layer img { inset: auto 0 0; height: 46svh; }
-  .layer img { object-position: 76% 60%; }
-  .hero-copy { justify-content: flex-start; padding: 96px var(--gut) calc(46svh + 28px); }
+  /* headline in the sky, ticket on the road, the truck between them */
+  .hero-copy { padding: 92px var(--gut) max(16px, env(safe-area-inset-bottom)); }
   h1 { font-size: clamp(1.9rem, 9.8vw, 5rem); }
-  .ticket { width: 100%; padding-inline: 0; background: none; color: inherit; -webkit-mask: none; mask: none; padding-top: 0; }
-  .night .btn-line { color: inherit; }
-  .chips li { border-color: currentColor; opacity: .8; }
-  .hint { bottom: 14px; }
+  .ticket { width: min(520px, 100%); padding: 26px 16px 16px; }
+  .ticket p { font-size: .9375rem; }
+  .chips { margin: 12px 0 14px; }
+  .hero .row { flex-wrap: nowrap; }
+  .hero .row .btn { flex: 1 1 0; width: auto; padding: 0 10px; white-space: nowrap; }
 }
+@media (max-width: 900px) and (orientation: portrait) { .layer img { object-position: 50% 50%; } }
+/* on a phone the truck needs the room more than the two service tags do; they are the next section */
+@media (max-width: 560px) { .chips { display: none; } .ticket p { margin-bottom: 14px; } }
 
 /* Photos: revealed once by a wipe, zoom a touch on hover */
 .ph { overflow: hidden; border-radius: 4px; background: var(--paper-2); }
@@ -371,6 +385,7 @@ select.flash { animation: flash 1100ms ease; }
   .js .ph[data-reveal] img { clip-path: none; transform: none; transition: none; }
   .js .run i { transform: none; transition: none; }
   .ph img, .arr, .btn, .bar-menu i { transition: none; }
+  .lamp::after { animation: none; }
   .js .nav, .js .nav.open { transform: none; transition: opacity 150ms ease, visibility 0s; }
   .status.say { animation: fade 200ms ease; }
 }

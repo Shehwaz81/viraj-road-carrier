@@ -13,9 +13,9 @@
 <link rel="icon" href="assets/logo-mark.svg" type="image/svg+xml">
 <link rel="preload" as="font" type="font/woff2" href="assets/fonts/BigShouldersDisplay-0.woff2" crossorigin>
 <link rel="preload" as="font" type="font/woff2" href="assets/fonts/HankenGrotesk-1.woff2" crossorigin>
-<link rel="preload" as="image" href="assets/hero-day-sm.webp?v=2" media="(max-width: 900px)" fetchpriority="high">
+<link rel="preload" as="image" href="assets/hero-day-tall.webp" media="(max-width: 900px) and (orientation: portrait)" fetchpriority="high">
 <link rel="preload" as="image" href="assets/hero-day.webp?v=2" media="(min-width: 901px)" fetchpriority="high">
-<link rel="stylesheet" href="styles.css?v=2">
+<link rel="stylesheet" href="styles.css?v=3">
 <!--
   PLACEHOLDERS TO REPLACE BEFORE LAUNCH (search for "PLACEHOLDER"):
   the 99% / 100% / 24-7 figures, the lane list, carrier numbers in the footer,
@@ -50,6 +50,7 @@
 <section class="hero" id="hero">
   <div class="layer day">
     <picture>
+      <source media="(max-width: 900px) and (orientation: portrait)" srcset="assets/hero-day-tall.webp" width="1080" height="1910">
       <source media="(max-width: 900px)" srcset="assets/hero-day-sm.webp?v=2">
       <img src="assets/hero-day.webp?v=2" alt="A slate grey Volvo tractor pulling a white dry van trailer along Highway 401, farm fields behind" width="2400" height="1358" fetchpriority="high">
     </picture>
@@ -71,11 +72,12 @@
   <!-- night layer: main.js clones .hero-copy into it so the type inverts under the beam -->
   <div class="layer night" aria-hidden="true">
     <picture>
+      <source media="(max-width: 900px) and (orientation: portrait)" srcset="assets/hero-night-tall.webp" width="1080" height="1910">
       <source media="(max-width: 900px)" srcset="assets/hero-night-sm.webp?v=2">
       <img src="assets/hero-night.webp?v=2" alt="" width="2400" height="1358">
     </picture>
   </div>
-  <p class="hint" aria-hidden="true"><span class="hint-fine">Move the cursor. Lights on.</span><span class="hint-touch">Drag across the photo. Lights on.</span></p>
+  <p class="hint" aria-hidden="true">Move the light.</p>
 </section>
 
 <!-- SERVICES -->
@@ -247,6 +249,6 @@
   </div>
 </footer>
 
-<script src="main.js?v=2" defer></script>
+<script src="main.js?v=3" defer></script>
 </body>
 </html>

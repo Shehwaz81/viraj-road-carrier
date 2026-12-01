@@ -9,34 +9,41 @@ $('#year').textContent = new Date().getFullYear();
 
 /* ---------- Hero: headlight beam ----------
    The night photo sits over the day photo, masked to a cone of light.
-   The cone springs to the pointer and swings to face the way it travels.
-   With no pointer it rests on the truck's own headlights and sweeps slowly. */
+   Mouse: the lamp is the cursor; the cone springs to it and swings to face the way it travels.
+   Touch: the lamp is a button on the truck's headlight. Tap floods the scene to night, drag aims the beam.
+   Left alone it rests on the headlight and sweeps slowly. */
 {
   const hero = $('#hero'), night = $('.night', hero), dayImg = $('.day img', hero);
   const copy = $('.hero-copy', hero).cloneNode(true);
   copy.inert = true; // the clone is for looks only
   night.append(copy);
-  const bulb = document.createElement('i'); bulb.className = 'lamp'; hero.append(bulb);
+  const bulb = document.createElement('button');
+  bulb.type = 'button'; bulb.className = 'lamp'; bulb.innerHTML = '<span>Tap or drag</span>';
+  bulb.setAttribute('aria-label', 'Headlights: switch the photo between day and night');
+  bulb.setAttribute('aria-pressed', 'false');
+  hero.append(bulb);
 
-  const HEADLIGHT = [0.74, 0.672]; // where the lamp sits in the photograph (fraction of the image)
-  const s = { x: 0, y: 0, vx: 0, vy: 0, a: 250, va: 0, tx: 0, ty: 0, ta: 250 };
-  let pointer = false, visible = true, last = 0, raf = 0, w = 0, h = 0;
+  // where the lamp sits in each photograph (fraction of the image) and which way the beam rests
+  const WIDE = { at: [0.74, 0.672], a: 252 }, TALL = { at: [0.655, 0.572], a: 262 };
+  const shot = () => (dayImg.naturalHeight > dayImg.naturalWidth ? TALL : WIDE);
+  const s = { x: 0, y: 0, vx: 0, vy: 0, a: 250, va: 0, tx: 0, ty: 0, ta: 250, f: 0, vf: 0, tf: 0 };
+  let pointer = false, drag = null, thrown = false, visible = true, last = 0, raf = 0, base = 0, reach = 0;
 
   // Map a point in the image to hero pixels, following object-fit: cover and object-position.
   function lamp() {
     const r = dayImg.getBoundingClientRect(), hr = hero.getBoundingClientRect();
     const [px, py] = getComputedStyle(dayImg).objectPosition.split(' ').map(parseFloat);
     const scale = Math.max(r.width / dayImg.naturalWidth, r.height / dayImg.naturalHeight) || 1;
-    const iw = dayImg.naturalWidth * scale, ih = dayImg.naturalHeight * scale;
-    return [
-      r.left - hr.left + (r.width - iw) * (px / 100) + iw * HEADLIGHT[0],
-      r.top - hr.top + (r.height - ih) * (py / 100) + ih * HEADLIGHT[1],
-    ];
+    const iw = dayImg.naturalWidth * scale, ih = dayImg.naturalHeight * scale, [fx, fy] = shot().at;
+    base = Math.min(hr.width, hr.height) * 0.12;   // the lamp's own pool of light
+    reach = Math.hypot(hr.width, hr.height) * 3;   // far enough that the whole photo is night
+    return [r.left - hr.left + (r.width - iw) * (px / 100) + iw * fx, r.top - hr.top + (r.height - ih) * (py / 100) + ih * fy];
   }
   function paint() {
     night.style.setProperty('--x', s.x.toFixed(1) + 'px');
     night.style.setProperty('--y', s.y.toFixed(1) + 'px');
     night.style.setProperty('--a', s.a.toFixed(2) + 'deg');
+    night.style.setProperty('--r', (base + s.f * s.f * reach).toFixed(1) + 'px');
     bulb.style.transform = `translate(${s.x.toFixed(1)}px,${s.y.toFixed(1)}px)`;
     bulb.classList.toggle('on', pointer); // at rest the truck's own headlight is the bulb
   }
@@ -44,36 +51,75 @@ $('#year').textContent = new Date().getFullYear();
   function frame(t) {
     const dt = Math.min((t - last) / 1000 || 0.016, 0.05);
     last = t;
-    if (!pointer) { rest(); s.ta = 252 + Math.sin(t / 1900) * 13; }
-    // critically damped springs: no overshoot, velocity carries through every retarget
-    const k = pointer ? 170 : 60, c = 2 * Math.sqrt(k);
-    s.vx += ((s.tx - s.x) * k - s.vx * c) * dt; s.x += s.vx * dt;
-    s.vy += ((s.ty - s.y) * k - s.vy * c) * dt; s.y += s.vy * dt;
+    if (!pointer) { rest(); s.ta = shot().a + Math.sin(t / 1900) * 13; }
+    if (!drag) {
+      // critically damped, so velocity carries through every retarget; a thrown lamp gets a little bounce home
+      const k = pointer ? 170 : 60, c = 2 * Math.sqrt(k) * (thrown ? 0.8 : 1);
+      s.vx += ((s.tx - s.x) * k - s.vx * c) * dt; s.x += s.vx * dt;
+      s.vy += ((s.ty - s.y) * k - s.vy * c) * dt; s.y += s.vy * dt;
+    }
     if (pointer && Math.hypot(s.vx, s.vy) > 90) s.ta = Math.atan2(s.vx, -s.vy) * 180 / Math.PI;
     const da = ((s.ta - s.a + 540) % 360) - 180; // shortest way round
     s.va += (da * 46 - s.va * 13.5) * dt; s.a += s.va * dt;
+    s.vf += ((s.tf - s.f) * 30 - s.vf * 11) * dt; s.f = Math.max(0, s.f + s.vf * dt); // night floods out, and back
     paint();
     raf = visible ? requestAnimationFrame(frame) : 0;
   }
   function start() { if (!raf && visible && !reduced) { last = performance.now(); raf = requestAnimationFrame(frame); } }
   function place() { rest(); s.x = s.tx; s.y = s.ty; paint(); }
 
-  function init() { place(); root.classList.add('lit'); start(); }
-  dayImg.complete && dayImg.naturalWidth ? init() : dayImg.addEventListener('load', init, { once: true });
+  dayImg.addEventListener('load', () => { place(); root.classList.add('lit'); start(); }); // fires again when the photo swaps on rotate
+  if (dayImg.complete && dayImg.naturalWidth) dayImg.dispatchEvent(new Event('load'));
   addEventListener('resize', () => { if (!pointer) place(); });
 
-  const aim = (e) => {
+  // Mouse and pen: the lamp follows the pointer anywhere over the hero.
+  const fine = (e) => e.pointerType !== 'touch';
+  hero.addEventListener('pointermove', (e) => {
+    if (!fine(e)) return;
     const r = hero.getBoundingClientRect();
-    pointer = true; s.tx = e.clientX - r.left; s.ty = e.clientY - r.top;
+    pointer = true; thrown = false; s.tx = e.clientX - r.left; s.ty = e.clientY - r.top;
     hero.classList.add('used'); // the hint has done its job
     if (reduced) { s.x = s.tx; s.y = s.ty; paint(); }
-  };
-  hero.addEventListener('pointermove', aim);
-  hero.addEventListener('pointerdown', aim); // a finger lights it on touch-down, not on the first drag
-  const leave = () => { pointer = false; if (reduced) place(); };
+  });
+  const leave = (e) => { if (fine(e)) { pointer = false; if (reduced) place(); } };
   hero.addEventListener('pointerleave', leave);
   hero.addEventListener('pointercancel', leave);
-  hero.addEventListener('pointerup', (e) => { if (e.pointerType !== 'mouse') leave(); });
+
+  // Touch: only the lamp itself takes the finger, so the page still scrolls from anywhere else.
+  function flood() {
+    s.tf = s.tf ? 0 : 1;
+    bulb.setAttribute('aria-pressed', !!s.tf);
+    hero.classList.add('used');
+    navigator.vibrate?.(8);
+    if (reduced) { s.f = s.tf; paint(); }
+  }
+  bulb.addEventListener('pointerdown', (e) => {
+    if (fine(e) || drag) return; // one finger at a time
+    bulb.setPointerCapture(e.pointerId);
+    const r = hero.getBoundingClientRect();
+    // keep the offset from where it was grabbed, so the lamp never jumps under the finger
+    drag = { ox: e.clientX - r.left - s.x, oy: e.clientY - r.top - s.y, x0: e.clientX, y0: e.clientY, t: e.timeStamp, moved: false };
+    bulb.classList.add('held');
+  });
+  bulb.addEventListener('pointermove', (e) => {
+    if (!drag) return;
+    if (!drag.moved && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 10) return; // still a tap
+    drag.moved = true; pointer = true; hero.classList.add('used');
+    const r = hero.getBoundingClientRect(), nx = e.clientX - r.left - drag.ox, ny = e.clientY - r.top - drag.oy;
+    const dt = Math.max((e.timeStamp - drag.t) / 1000, 0.004);
+    s.vx = 0.6 * (nx - s.x) / dt + 0.4 * s.vx; s.vy = 0.6 * (ny - s.y) / dt + 0.4 * s.vy; // kept for the release
+    s.x = s.tx = nx; s.y = s.ty = ny; drag.t = e.timeStamp; // 1:1 under the finger
+    if (reduced) paint();
+  });
+  const drop = (e) => {
+    if (!drag) return;
+    const tap = !drag.moved && e.type === 'pointerup';
+    thrown = drag.moved; drag = null; pointer = false; bulb.classList.remove('held');
+    if (tap) flood(); else if (reduced) place();
+  };
+  bulb.addEventListener('pointerup', drop);
+  bulb.addEventListener('pointercancel', drop);
+  bulb.addEventListener('click', (e) => { if (e.detail === 0) flood(); }); // keyboard
 
   new IntersectionObserver(([e]) => { visible = e.isIntersecting; start(); }).observe(hero);
 }
