@@ -1,4 +1,4 @@
-// Viraj Road Carrier. No dependencies.
+// Viraj Road Carriers. No dependencies.
 const root = document.documentElement;
 root.classList.add('js');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;

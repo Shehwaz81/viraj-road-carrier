@@ -372,7 +372,7 @@ select.flash { animation: flash 1100ms ease; }
 
 /* FOOTER */
 .foot { background: var(--ox); color: var(--cream); padding: clamp(40px, 6vw, 72px) 0 28px; overflow: hidden; }
-.foot-word { font-size: clamp(3rem, 12.6vw, 13rem); line-height: .8; white-space: nowrap; color: var(--amber); max-width: none; margin-bottom: clamp(28px, 4vw, 48px); }
+.foot-word { font-size: clamp(3rem, 11.9vw, 11rem); line-height: .8; white-space: nowrap; color: var(--amber); max-width: none; margin-bottom: clamp(28px, 4vw, 48px); }
 .foot-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; padding-top: 20px; border-top: 1px dashed rgba(246, 240, 228, .35); font-size: .9375rem; }
 .foot-row p:last-child { text-align: right; }
 .foot a { text-decoration: none; border-bottom: 1px solid rgba(246, 240, 228, .4); }
