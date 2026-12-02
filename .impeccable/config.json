@@ -1,0 +1,26 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "index.html"
+        ],
+        "createdAt": "2026-12-02T00:12:19.775Z",
+        "reason": "agent decided: paper colour is sampled from the exploded-truck video backdrop so the frames have no visible edge"
+      },
+      {
+        "rule": "dark-glow",
+        "value": "*",
+        "files": [
+          "index.html"
+        ],
+        "createdAt": "2026-12-02T00:12:19.791Z",
+        "reason": "agent decided: the only glow is the amber headlight lamp in the hero, a literal light source"
+      }
+    ]
+  }
+}
